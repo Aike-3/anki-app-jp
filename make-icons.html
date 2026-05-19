@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>アイコン生成ツール</title>
+  <style>
+    body { font-family: sans-serif; padding: 40px; background: #f0f0f0; text-align: center; }
+    h2 { margin-bottom: 8px; }
+    .msg { font-size: 1.1rem; margin: 16px; color: #333; }
+    .done { color: #2a7a2a; font-weight: bold; font-size: 1.2rem; }
+    .previews { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
+    .preview-box { text-align: center; font-size: 0.8rem; color: #555; }
+    canvas { border: 1px solid #ccc; display: block; margin-bottom: 4px; }
+    .note { color: #666; font-size: 0.85rem; margin-top: 16px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <h2>📦 PWA アイコン生成ツール</h2>
+  <div class="msg" id="msg">生成中...</div>
+
+  <div class="previews">
+    <div class="preview-box">
+      <canvas id="c180" width="180" height="180"></canvas>
+      icon-180.png（iPhone用）
+    </div>
+    <div class="preview-box">
+      <canvas id="c192" width="192" height="192"></canvas>
+      icon-192.png（Android用）
+    </div>
+    <div class="preview-box">
+      <canvas id="c512" width="512" height="512"></canvas>
+      icon-512.png（スプラッシュ用）
+    </div>
+  </div>
+
+  <div class="note">
+    ↑ プレビュー確認できます。3ファイルが自動でダウンロードされます。<br>
+    ダウンロードされたら <strong>「暗記学習アプリ」フォルダに移動</strong> してください。<br>
+    このファイル（make-icons.html）はその後削除してOKです。
+  </div>
+
+<script>
+const svgSrc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a1e58"/>
+      <stop offset="100%" stop-color="#9a76b8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <rect x="96" y="120" width="260" height="190" rx="22"
+        fill="rgba(255,255,255,0.18)"
+        transform="rotate(-10 226 215)"/>
+  <rect x="156" y="148" width="230" height="176" rx="22" fill="white"/>
+  <rect x="188" y="196" width="166" height="12" rx="6" fill="#9068c0"/>
+  <rect x="188" y="224" width="134" height="9"  rx="4" fill="#c4a8e0"/>
+  <rect x="188" y="248" width="110" height="9"  rx="4" fill="#c4a8e0"/>
+  <text x="290" y="310" font-size="52" text-anchor="middle"
+        font-family="sans-serif" fill="#e8c840">★</text>
+  <text x="256" y="418"
+        font-family="'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif"
+        font-size="72" font-weight="bold"
+        text-anchor="middle" fill="rgba(255,255,255,0.95)">学習</text>
+</svg>`;
+
+async function drawAndDownload(canvasId, size, filename, delayMs) {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      const blob = new Blob([svgSrc], { type: 'image/svg+xml;charset=utf-8' });
+      const url  = URL.createObjectURL(blob);
+      const img  = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(img, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = url;
+    }, delayMs);
+  });
+}
+
+(async () => {
+  await drawAndDownload('c180', 180, 'icon-180.png', 300);
+  await drawAndDownload('c192', 192, 'icon-192.png', 900);
+  await drawAndDownload('c512', 512, 'icon-512.png', 1500);
+  document.getElementById('msg').textContent = '✅ 3ファイルのダウンロードが始まりました！「暗記学習アプリ」フォルダに移動してください。';
+  document.getElementById('msg').className = 'msg done';
+})();
+</script>
+</body>
+</html>
